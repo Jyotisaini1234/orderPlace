@@ -34,12 +34,12 @@ public class TotpService {
                 .atZone(ZoneId.systemDefault())
                 .format(TIME_FORMATTER);
             
-            logger.info("🔐 TOTP Secret (first 8 chars): {}...",  base32Secret.substring(0, Math.min(8, base32Secret.length())));
-            logger.info("⏰ Current Time: {}", currentTime);
-            logger.info("⏱️  Epoch Seconds: {}", currentEpochSeconds);
-            logger.info("🔢 Time Counter: {} (Epoch / {})", timeCounter, TIME_STEP);
+            logger.info("TOTP Secret (first 8 chars): {}...",  base32Secret.substring(0, Math.min(8, base32Secret.length())));
+            logger.info("Current Time: {}", currentTime);
+            logger.info("Epoch Seconds: {}", currentEpochSeconds);
+            logger.info("Time Counter: {} (Epoch / {})", timeCounter, TIME_STEP);
             String totp = generateTotpForTime(keyBytes, timeCounter);
-            logger.info("✅ Generated TOTP: {}", totp);
+            logger.info("Generated TOTP: {}", totp);
             logger.debug("=== TOTP Generation Completed ===");
             return totp;
         } catch (Exception e) {
@@ -56,43 +56,38 @@ public class TotpService {
         byte[] hash = mac.doFinal(data);
         
         int offset = hash[hash.length - 1] & 0xf;
-        int binary = ((hash[offset] & 0x7f) << 24)
-                   | ((hash[offset + 1] & 0xff) << 16)
-                   | ((hash[offset + 2] & 0xff) << 8)
-                   | (hash[offset + 3] & 0xff);
+        int binary = ((hash[offset] & 0x7f) << 24)| ((hash[offset + 1] & 0xff) << 16)| ((hash[offset + 2] & 0xff) << 8)| (hash[offset + 3] & 0xff);
         
         int otp = binary % (int) Math.pow(10, DIGITS);
         
-        logger.debug("🔐 HMAC Offset: {}, Binary: {}, OTP: {}", offset, binary, otp);
+        logger.debug("HMAC Offset: {}, Binary: {}, OTP: {}", offset, binary, otp);
         
         return String.format("%0" + DIGITS + "d", otp);
     }
 
     public boolean verifyTotp(String base32Secret, String providedTotp) {
         try {
-            logger.info("🔍 Verifying TOTP...");
-            logger.info("📥 Provided TOTP: {}", providedTotp);
+            logger.info("Verifying TOTP...");
+            logger.info("Provided TOTP: {}", providedTotp);
             
             String generatedTotp = generateTotp(base32Secret);
             boolean isValid = generatedTotp.equals(providedTotp);
             
             if (isValid) {
-                logger.info("✅ TOTP Verification: SUCCESS");
+                logger.info("TOTP Verification: SUCCESS");
+                logger.info("Generated TOTP: {}", generatedTotp);
             } else {
-                logger.warn("❌ TOTP Verification: FAILED");
+                logger.warn("TOTP Verification: FAILED");
                 logger.warn("Expected: {}, Got: {}", generatedTotp, providedTotp);
             }
             
             return isValid;
         } catch (Exception e) {
-            logger.error("❌ Error verifying TOTP: {}", e.getMessage(), e);
+            logger.error("Error verifying TOTP: {}", e.getMessage(), e);
             return false;
         }
     }
-    
-    /**
-     * Get remaining seconds until TOTP expires
-     */
+
     public int getRemainingSeconds() {
         long currentEpochSeconds = Instant.now().getEpochSecond();
         int remainingSeconds = TIME_STEP - (int)(currentEpochSeconds % TIME_STEP);
@@ -100,7 +95,6 @@ public class TotpService {
         return remainingSeconds;
     }
     
- 
     public void debugTotpWindow(String base32Secret) {
         try {
             logger.info("=== TOTP Debug Window ===");
@@ -115,10 +109,10 @@ public class TotpService {
             String currentTotp = generateTotpForTime(keyBytes, currentCounter);
             String nextTotp = generateTotpForTime(keyBytes, currentCounter + 1);
             
-            logger.info("🕐 Previous TOTP (-30s): {}", previousTotp);
-            logger.info("🕑 Current TOTP:         {}", currentTotp);
-            logger.info("🕒 Next TOTP (+30s):     {}", nextTotp);
-            logger.info("⏳ Expires in: {} seconds", getRemainingSeconds());
+            logger.info(" Previous TOTP (-30s): {}", previousTotp);
+            logger.info(" Current TOTP:         {}", currentTotp);
+            logger.info(" Next TOTP (+30s):     {}", nextTotp);
+            logger.info(" Expires in: {} seconds", getRemainingSeconds());
             logger.info("========================");
             
         } catch (Exception e) {

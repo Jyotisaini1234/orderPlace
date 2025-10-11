@@ -2,7 +2,6 @@ package com.tradeAuto.Controller;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
@@ -19,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.tradeAuto.model.ClientCredentials;
 import com.tradeAuto.repository.ClientCredentialsRepository;
 import com.tradeAuto.service.MotilalAuthenticationService;
+import com.tradeAuto.service.TotpService;
 
 @RestController
 @RequestMapping("/api/client")
@@ -30,6 +30,9 @@ public class ClientManagementController {
 
     @Autowired
     private MotilalAuthenticationService authService;
+
+    @Autowired
+    private TotpService totpService;
 
     @PostMapping("/add")
     public ResponseEntity<Map<String, Object>> addClient(@RequestBody ClientCredentials credentials) {
@@ -112,6 +115,21 @@ public class ClientManagementController {
             boolean success = authService.authenticateClient(clientCode);
             response.put("status", success ? "SUCCESS" : "FAILED");
             response.put("message", success ? "Authentication successful" : "Authentication failed");
+            
+            // Add current TOTP to response
+            ClientCredentials client = credentialsRepository.findByClientCode(clientCode)
+                .orElseThrow(() -> new RuntimeException("Client not found"));
+            
+            if (client.getTotpSecret() != null && !client.getTotpSecret().isEmpty()) {
+                String currentTotp = totpService.generateTotp(client.getTotpSecret());
+                int remainingSeconds = totpService.getRemainingSeconds();
+                
+                Map<String, Object> totpInfo = new HashMap<>();
+                totpInfo.put("current_totp", currentTotp);
+                totpInfo.put("expires_in_seconds", remainingSeconds);
+                response.put("totp_info", totpInfo);
+            }
+            
             return ResponseEntity.ok(response);
         } catch (Exception e) {
             response.put("status", "ERROR");
@@ -121,12 +139,32 @@ public class ClientManagementController {
     }
 
     @PostMapping("/authenticate-all")
-    public ResponseEntity<Map<String, String>> authenticateAllClients() {
-        Map<String, String> response = new HashMap<>();
+    public ResponseEntity<Map<String, Object>> authenticateAllClients() {
+        Map<String, Object> response = new HashMap<>();
         try {
             authService.authenticateAllClients();
             response.put("status", "SUCCESS");
             response.put("message", "All clients authenticated");
+            
+            List<ClientCredentials> clients = credentialsRepository.findAllActiveClients();
+            Map<String, Map<String, Object>> totpInfoMap = new HashMap<>();
+            
+            for (ClientCredentials client : clients) {
+                if (client.getTotpSecret() != null && !client.getTotpSecret().isEmpty()) {
+                    String currentTotp = totpService.generateTotp(client.getTotpSecret());
+                    int remainingSeconds = totpService.getRemainingSeconds();
+                    
+                    Map<String, Object> totpInfo = new HashMap<>();
+                    totpInfo.put("current_totp", currentTotp);
+                    totpInfo.put("expires_in_seconds", remainingSeconds);
+                    totpInfoMap.put(client.getClientCode(), totpInfo);
+                }
+            }
+            
+            if (!totpInfoMap.isEmpty()) {
+                response.put("totp_info", totpInfoMap);
+            }
+            
             return ResponseEntity.ok(response);
         } catch (Exception e) {
             response.put("status", "ERROR");
@@ -144,7 +182,6 @@ public class ClientManagementController {
             ClientCredentials existing = credentialsRepository.findByClientCode(clientCode)
                 .orElseThrow(() -> new RuntimeException("Client not found"));
             
-            // Update all fields
             existing.setUserId(updatedCredentials.getUserId());
             existing.setPassword(updatedCredentials.getPassword());
             existing.setApiKey(updatedCredentials.getApiKey());
@@ -166,7 +203,6 @@ public class ClientManagementController {
         }
     }
 
-    // New endpoint for partial updates
     @PatchMapping("/update-field/{clientCode}")
     public ResponseEntity<Map<String, Object>> updateClientField(
             @PathVariable String clientCode,
@@ -176,7 +212,6 @@ public class ClientManagementController {
             ClientCredentials existing = credentialsRepository.findByClientCode(clientCode)
                 .orElseThrow(() -> new RuntimeException("Client not found"));
             
-            // Update only provided fields
             if (updates.containsKey("user_id")) {
                 existing.setUserId((String) updates.get("user_id"));
             }
@@ -201,7 +236,6 @@ public class ClientManagementController {
             
             existing.setUpdatedAt(java.time.LocalDateTime.now());
             
-            // Clear authentication token if sensitive fields are updated
             if (updates.containsKey("password") || updates.containsKey("api_key") || 
                 updates.containsKey("totp_secret")) {
                 existing.setAuthorization(null);
@@ -248,6 +282,21 @@ public class ClientManagementController {
         data.put("two_fa", client.getTwoFa());
         data.put("is_active", client.isActive());
         data.put("is_master", client.isMaster());
+        
+        // Add current TOTP if secret exists
+        if (client.getTotpSecret() != null && !client.getTotpSecret().isEmpty()) {
+            try {
+                String currentTotp = totpService.generateTotp(client.getTotpSecret());
+                int remainingSeconds = totpService.getRemainingSeconds();
+                
+                Map<String, Object> totpInfo = new HashMap<>();
+                totpInfo.put("current_totp", currentTotp);
+                totpInfo.put("expires_in_seconds", remainingSeconds);
+                data.put("totp_info", totpInfo);
+            } catch (Exception e) {
+                // Ignore TOTP generation errors in response formatting
+            }
+        }
         
         // Add authentication status
         data.put("is_authenticated", client.getAuthorization() != null && 

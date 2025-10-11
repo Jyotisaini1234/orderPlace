@@ -10,7 +10,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
-
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.LocalDateTime;
@@ -89,16 +88,28 @@ public class MotilalAuthenticationService {
             if (credentials.getTokenExpiry() != null && 
                 credentials.getTokenExpiry().isAfter(LocalDateTime.now())) {
                 logger.info("✓ Using existing valid token for client: {}", clientCode);
+                
+                // Show current TOTP even when token is valid
+                if (credentials.getTotpSecret() != null && !credentials.getTotpSecret().isEmpty()) {
+                    logger.info("Current TOTP Info for client: {}", clientCode);
+                    totpService.debugTotpWindow(credentials.getTotpSecret());
+                    String currentTotp = totpService.generateTotp(credentials.getTotpSecret());
+                    logger.info("Current TOTP: {} (Expires in {} seconds)", 
+                        currentTotp, totpService.getRemainingSeconds());
+                }
+                
                 return true;
             }
 
             logger.info("→ Token expired or missing, performing fresh authentication for: {}", clientCode);
 
-            // Generate TOTP if secret exists
             if (credentials.getTotpSecret() != null && !credentials.getTotpSecret().isEmpty()) {
+                logger.info("Generating TOTP for client: {}", clientCode);
+                totpService.debugTotpWindow(credentials.getTotpSecret());
                 String newTotp = totpService.generateTotp(credentials.getTotpSecret());
                 credentials.setTotpToken(newTotp);
-                logger.info("Generated new TOTP for client: {}", clientCode);
+                logger.info("Using TOTP: {} (Expires in {} seconds)", 
+                    newTotp, totpService.getRemainingSeconds());
             }
 
             boolean loginSuccess = performLogin(credentials);
@@ -134,8 +145,6 @@ public class MotilalAuthenticationService {
             headers.setContentType(MediaType.APPLICATION_JSON);
             headers.set("Accept", "application/json");
             headers.set("User-Agent", "MOSL/V.1.1.0");
-            
-            // All required headers as per Motilal API
             headers.set("Authorization", credentials.getAuthorization());
             headers.set("apikey", credentials.getApiKey());
             headers.set("macaddress", macAddress);
@@ -151,55 +160,39 @@ public class MotilalAuthenticationService {
             headers.set("productversion", productVersion);
             headers.set("browsername", browserName);
             headers.set("browserversion", browserVersion);
-
-            // CRITICAL: Password must be SHA-256(password + apiKey)
             String combinedPassword = credentials.getPassword() + credentials.getApiKey();
             String encryptedPassword = encryptPassword(combinedPassword);
-            
             logger.debug("Password combination: password + apiKey");
             logger.debug("Encrypted password length: {}", encryptedPassword.length());
-
-            // Build request body
             Map<String, String> loginRequest = new HashMap<>();
             loginRequest.put("userid", credentials.getUserId().toUpperCase());
             loginRequest.put("password", encryptedPassword);
             loginRequest.put("2FA", credentials.getTwoFa());
-            
             if (credentials.getTotpToken() != null && !credentials.getTotpToken().isEmpty()) {
                 loginRequest.put("totp", credentials.getTotpToken());
+                logger.info("Sending TOTP in request: {}", credentials.getTotpToken());
             }
-
             HttpEntity<Map<String, String>> requestEntity = new HttpEntity<>(loginRequest, headers);
-            
             logger.info("→ Attempting login for client: {}", credentials.getClientCode());
             logger.debug("URL: {}", url);
             logger.debug("Body: {}", objectMapper.writeValueAsString(loginRequest));
-
-            ResponseEntity<String> response = restTemplate.exchange(
-                url, HttpMethod.POST, requestEntity, String.class);
-
+            ResponseEntity<String> response = restTemplate.exchange(url, HttpMethod.POST, requestEntity, String.class);
             String responseBody = response.getBody();
             logger.debug("Response Status: {}", response.getStatusCode());
             logger.debug("Response Body: {}", responseBody);
-
             if (response.getStatusCode() == HttpStatus.OK && responseBody != null) {
                 try {
                     JsonNode jsonResponse = objectMapper.readTree(responseBody);
                     String status = jsonResponse.path("status").asText();
-                    
                     logger.info("API Response Status: {}", status);
-                    
                     if ("SUCCESS".equalsIgnoreCase(status)) {
                         String authToken = jsonResponse.path("AuthToken").asText();
-                        
                         if (authToken != null && !authToken.isEmpty()) {
-                            // ✅ CRITICAL FIX: Save token to database immediately
                             credentials.setAuthorization(authToken);
                             credentials.setTokenExpiry(LocalDateTime.now().plusHours(8));
                             credentials.setLastLogin(LocalDateTime.now());
                             credentials.setUpdatedAt(LocalDateTime.now());
                             credentialsRepository.save(credentials);
-                            
                             logger.info("✓ AuthToken received and saved: {}...", 
                                 authToken.substring(0, Math.min(20, authToken.length())));
                             logger.info("✓ Token valid until: {}", credentials.getTokenExpiry());
@@ -221,10 +214,8 @@ public class MotilalAuthenticationService {
                     return false;
                 }
             }
-
             logger.error("✗ Unexpected HTTP status: {}", response.getStatusCode());
             return false;
-
         } catch (Exception e) {
             logger.error("✗ Login API call exception for client: {}", 
                 credentials.getClientCode(), e);
@@ -236,16 +227,13 @@ public class MotilalAuthenticationService {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             byte[] hash = digest.digest(password.getBytes(StandardCharsets.UTF_8));
-            
             StringBuilder hexString = new StringBuilder();
             for (byte b : hash) {
                 String hex = Integer.toHexString(0xff & b);
                 if (hex.length() == 1) hexString.append('0');
                 hexString.append(hex);
             }
-            
             return hexString.toString();
-            
         } catch (Exception e) {
             logger.error("Error encrypting password", e);
             throw new RuntimeException("Password encryption failed", e);
@@ -254,10 +242,8 @@ public class MotilalAuthenticationService {
 
     public void authenticateAllClients() {
         logger.info("====== AUTHENTICATING ALL CLIENTS ======");
-        
         var allClients = credentialsRepository.findAllActiveClients();
         logger.info("Found {} active clients to authenticate", allClients.size());
-        
         int successCount = 0;
         int failureCount = 0;
         
@@ -271,8 +257,6 @@ public class MotilalAuthenticationService {
                 } else {
                     failureCount++;
                 }
-                
-                // Delay between authentications
                 Thread.sleep(2000);
                 
             } catch (Exception e) {
@@ -280,7 +264,6 @@ public class MotilalAuthenticationService {
                 logger.error("✗ Failed to authenticate: {}", client.getClientCode(), e);
             }
         }
-        
         logger.info("\n====== AUTHENTICATION SUMMARY ======");
         logger.info("Total: {}", allClients.size());
         logger.info("✓ Success: {}", successCount);
