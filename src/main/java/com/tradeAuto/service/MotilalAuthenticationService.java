@@ -84,12 +84,10 @@ public class MotilalAuthenticationService {
                 return false;
             }
 
-            // Check token validity (8 hours)
             if (credentials.getTokenExpiry() != null && 
                 credentials.getTokenExpiry().isAfter(LocalDateTime.now())) {
                 logger.info("✓ Using existing valid token for client: {}", clientCode);
                 
-                // Show current TOTP even when token is valid
                 if (credentials.getTotpSecret() != null && !credentials.getTotpSecret().isEmpty()) {
                     logger.info("Current TOTP Info for client: {}", clientCode);
                     totpService.debugTotpWindow(credentials.getTotpSecret());
@@ -115,10 +113,8 @@ public class MotilalAuthenticationService {
             boolean loginSuccess = performLogin(credentials);
 
             if (loginSuccess) {
-                // Reload to ensure we have the latest data
                 credentials = credentialsRepository.findByClientCode(clientCode)
                     .orElseThrow(() -> new RuntimeException("Client not found after login"));
-                
                 credentials.setLastLogin(LocalDateTime.now());
                 credentials.setTokenExpiry(LocalDateTime.now().plusHours(8));
                 credentials.setUpdatedAt(LocalDateTime.now());
