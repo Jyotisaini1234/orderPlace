@@ -1,4 +1,4 @@
-package com.tradeAuto.model;
+package com.broker.model;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 public class OrderResponse {

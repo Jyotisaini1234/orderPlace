@@ -1,8 +1,9 @@
-package com.tradeAuto.service;
+package com.broker.service;
+
+import com.broker.model.ClientCredentials;
+import com.broker.repository.ClientCredentialsRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.tradeAuto.model.ClientCredentials;
-import com.tradeAuto.repository.ClientCredentialsRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;

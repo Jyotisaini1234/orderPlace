@@ -1,28 +1,20 @@
-package com.tradeAuto.Controller;
+package com.broker.controller;
+
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
-import com.tradeAuto.model.ClientCredentials;
-import com.tradeAuto.repository.ClientCredentialsRepository;
-import com.tradeAuto.service.MotilalAuthenticationService;
-import com.tradeAuto.service.TotpService;
+import com.broker.model.ClientCredentials;
+import com.broker.repository.ClientCredentialsRepository;
+import com.broker.service.MotilalAuthenticationService;
+import com.broker.service.TotpService;
 
 @RestController
 @RequestMapping("/api/client")
-@CrossOrigin(origins = "http://localhost:3000")
+@CrossOrigin(origins = {"http://localhost:3000", "http://localhost:8081"})
 public class ClientManagementController {
 
     @Autowired
@@ -116,7 +108,6 @@ public class ClientManagementController {
             response.put("status", success ? "SUCCESS" : "FAILED");
             response.put("message", success ? "Authentication successful" : "Authentication failed");
             
-            // Add current TOTP to response
             ClientCredentials client = credentialsRepository.findByClientCode(clientCode)
                 .orElseThrow(() -> new RuntimeException("Client not found"));
             
@@ -283,7 +274,6 @@ public class ClientManagementController {
         data.put("is_active", client.isActive());
         data.put("is_master", client.isMaster());
         
-        // Add current TOTP if secret exists
         if (client.getTotpSecret() != null && !client.getTotpSecret().isEmpty()) {
             try {
                 String currentTotp = totpService.generateTotp(client.getTotpSecret());
@@ -294,16 +284,14 @@ public class ClientManagementController {
                 totpInfo.put("expires_in_seconds", remainingSeconds);
                 data.put("totp_info", totpInfo);
             } catch (Exception e) {
-                // Ignore TOTP generation errors in response formatting
+                // Ignore TOTP generation errors
             }
         }
         
-        // Add authentication status
         data.put("is_authenticated", client.getAuthorization() != null && 
             client.getTokenExpiry() != null && 
             client.getTokenExpiry().isAfter(java.time.LocalDateTime.now()));
         
-        // Format dates
         if (client.getLastLogin() != null) {
             Map<String, String> lastLogin = new HashMap<>();
             lastLogin.put("$date", client.getLastLogin().toString() + "Z");

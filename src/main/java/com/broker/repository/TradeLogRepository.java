@@ -1,9 +1,37 @@
-package com.tradeAuto.repository;
+package com.broker.repository;
+
+// import org.springframework.data.mongodb.repository.MongoRepository;
+// import org.springframework.stereotype.Repository;
+
+// import com.broker.model.TradeLog;
+
+// import java.util.List;
+
+// @Repository
+// public interface TradeLogRepository extends MongoRepository<TradeLog, String> {
+    
+//     List<TradeLog> findByMasterClient(String masterClient);
+    
+//     List<TradeLog> findByReplicatedClient(String replicatedClient);
+    
+//     List<TradeLog> findByStatus(String status);
+    
+//     List<TradeLog> findTop10ByOrderByTimestampDesc();
+    
+//     List<TradeLog> findByMasterClientAndStatus(String masterClient, String status);
+// }
+
+
+
+
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
-import com.tradeAuto.model.TradeLog;
+
+import com.broker.model.TradeLog;
+
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -47,3 +75,4 @@ public interface TradeLogRepository extends JpaRepository<TradeLog, Long> {
     @Query("SELECT t FROM TradeLog t WHERE t.status IN ('FAILURE', 'ERROR') " +"ORDER BY t.createdAt DESC")
     List<TradeLog> findFailedTrades();
 }
+

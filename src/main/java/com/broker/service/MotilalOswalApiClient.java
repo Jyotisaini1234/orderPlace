@@ -1,4 +1,5 @@
-package com.tradeAuto.service;
+package com.broker.service;
+
 import java.util.HashMap;
 import java.util.Map;
 
@@ -14,13 +15,14 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
 
+import com.broker.model.CancelOrderRequest;
+import com.broker.model.CancelOrderResponse;
+import com.broker.model.ClientCredentials;
+import com.broker.model.OrderRequest;
+import com.broker.model.OrderResponse;
+import com.broker.repository.ClientCredentialsRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.tradeAuto.model.CancelOrderRequest;
-import com.tradeAuto.model.CancelOrderResponse;
-import com.tradeAuto.model.ClientCredentials;
-import com.tradeAuto.model.OrderRequest;
-import com.tradeAuto.model.OrderResponse;
-import com.tradeAuto.repository.ClientCredentialsRepository;
+
 
 @Component
 public class MotilalOswalApiClient {
@@ -215,3 +217,4 @@ public class MotilalOswalApiClient {
     }
 
 }
+

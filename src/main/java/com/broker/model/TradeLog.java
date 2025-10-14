@@ -1,4 +1,148 @@
-package com.tradeAuto.model;
+package com.broker.model;
+
+// import java.time.LocalDateTime;
+// import org.springframework.data.annotation.Id;
+// import org.springframework.data.mongodb.core.mapping.Document;
+
+// @Document(collection = "trade_logs")
+// public class TradeLog {
+
+//     @Id
+//     private String id;
+    
+//     private String masterClient;
+//     private String replicatedClient;
+//     private String exchange;
+//     private Integer symbolToken;
+//     private String buyOrSell;
+//     private String orderType;
+//     private Integer quantity;
+//     private Double price;
+//     private String uniqueOrderId;
+//     private String status;
+//     private String message;
+//     private String errorCode;
+//     private LocalDateTime timestamp;
+
+//     // Constructors
+//     public TradeLog() {
+//         this.timestamp = LocalDateTime.now();
+//     }
+
+//     // Getters and Setters
+//     public String getId() {
+//         return id;
+//     }
+
+//     public void setId(String id) {
+//         this.id = id;
+//     }
+
+//     public String getMasterClient() {
+//         return masterClient;
+//     }
+
+//     public void setMasterClient(String masterClient) {
+//         this.masterClient = masterClient;
+//     }
+
+//     public String getReplicatedClient() {
+//         return replicatedClient;
+//     }
+
+//     public void setReplicatedClient(String replicatedClient) {
+//         this.replicatedClient = replicatedClient;
+//     }
+
+//     public String getExchange() {
+//         return exchange;
+//     }
+
+//     public void setExchange(String exchange) {
+//         this.exchange = exchange;
+//     }
+
+//     public Integer getSymbolToken() {
+//         return symbolToken;
+//     }
+
+//     public void setSymbolToken(Integer symbolToken) {
+//         this.symbolToken = symbolToken;
+//     }
+
+//     public String getBuyOrSell() {
+//         return buyOrSell;
+//     }
+
+//     public void setBuyOrSell(String buyOrSell) {
+//         this.buyOrSell = buyOrSell;
+//     }
+
+//     public String getOrderType() {
+//         return orderType;
+//     }
+
+//     public void setOrderType(String orderType) {
+//         this.orderType = orderType;
+//     }
+
+//     public Integer getQuantity() {
+//         return quantity;
+//     }
+
+//     public void setQuantity(Integer quantity) {
+//         this.quantity = quantity;
+//     }
+
+//     public Double getPrice() {
+//         return price;
+//     }
+
+//     public void setPrice(Double price) {
+//         this.price = price;
+//     }
+
+//     public String getUniqueOrderId() {
+//         return uniqueOrderId;
+//     }
+
+//     public void setUniqueOrderId(String uniqueOrderId) {
+//         this.uniqueOrderId = uniqueOrderId;
+//     }
+
+//     public String getStatus() {
+//         return status;
+//     }
+
+//     public void setStatus(String status) {
+//         this.status = status;
+//     }
+
+//     public String getMessage() {
+//         return message;
+//     }
+
+//     public void setMessage(String message) {
+//         this.message = message;
+//     }
+
+//     public String getErrorCode() {
+//         return errorCode;
+//     }
+
+//     public void setErrorCode(String errorCode) {
+//         this.errorCode = errorCode;
+//     }
+
+//     public LocalDateTime getTimestamp() {
+//         return timestamp;
+//     }
+
+//     public void setTimestamp(LocalDateTime timestamp) {
+//         this.timestamp = timestamp;
+//     }
+// }
+
 
 import java.time.LocalDateTime;
 
